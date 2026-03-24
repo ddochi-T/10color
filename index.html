@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>우리 주변의 10색상환 만들기</title>
+    <!-- 나눔스퀘어라운드 글꼴 불러오기 -->
+    <link href="https://hangeul.naver.com/font/nanum-square-round" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'NanumSquareRound', sans-serif;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        header {
+            margin-top: 50px;
+            margin-bottom: 30px;
+            text-align: center;
+            z-index: 100;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #111;
+            letter-spacing: -1px;
+        }
+
+        .instruction {
+            font-size: 1.1rem;
+            color: #777;
+            margin-top: 10px;
+        }
+
+        /* ── 색상환 래퍼 ── */
+        .wheel-wrapper {
+            position: relative;
+            width: min(90vw, 750px);
+            height: min(90vw, 750px);
+            margin: 20px auto;
+            display: flex;
+            justify(content): center;
+            align-items: center;
+        }
+
+        #ring-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .center-circle {
+            position: absolute;
+            width: 24%;
+            height: 24%;
+            left: 38%;
+            top: 38%;
+            background: #fff;
+            border: 2px dashed #ddd;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .name-input {
+            width: 85%;
+            border: none;
+            background: #f8f9fa;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: #333;
+            padding: 8px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .center-hint {
+            font-size: 0.8rem;
+            color: #aaa;
+            margin-top: 6px;
+        }
+
+        /* 사진 슬롯 */
+        .slot-wrapper {
+            position: absolute;
+            z-index: 50;
+            border-radius: 50%;
+            border: 4px solid #fff;
+            background: #f0f0f0;
+            overflow: hidden;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            clip-path: circle(50%);
+            touch-action: none; /* 브라우저 기본 드래그 방지 */
+        }
+
+        .slot-wrapper:hover {
+            transform: scale(1.08);
+            z-index: 60;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .slot-plus {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.2rem;
+            color: #ccc;
+            pointer-events: none;
+        }
+
+        .slot-wrapper img {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        /* 색상 이름 라벨: 세련된 글로우 효과 */
+        .color-label {
+            position: absolute;
+            font-size: 1.25rem;
+            font-weight: 800;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 70;
+            transform: translate(-50%, -50%);
+            text-shadow: 
+                0 0 10px #fff,
+                0 0 5px #fff,
+                0.5px 0.5px 1px rgba(0,0,0,0.15);
+        }
+
+        .controls {
+            margin: 40px 0 80px;
+            display: flex;
+            gap: 20px;
+        }
+
+        .controls button {
+            padding: 16px 40px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 800;
+            font-family: inherit;
+            transition: transform 0.1s, background 0.2s;
+        }
+        .controls button:active { transform: scale(0.96); }
+
+        .btn-reset { background: #f1f3f5; color: #495057; }
+        .btn-reset:hover { background: #e9ecef; }
+        .btn-save  { background: #4A90E2; color: #fff; box-shadow: 0 4px 20px rgba(74,144,226,0.3); }
+        .btn-save:hover { background: #357abd; }
+
+        #file-input { display: none; }
+        
+        .zoom-tip {
+            position: fixed;
+            bottom: 30px;
+            background: rgba(0,0,0,0.8);
+            color: #fff;
+            padding: 10px 25px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            display: none;
+            z-index: 1000;
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(2px);
+        }
+        .modal-overlay.active { display: flex; }
+        .modal-box {
+            background: #fff; border-radius: 24px; padding: 40px;
+            max-width: 360px; width: 90%; text-align: center;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.2);
+        }
+        .modal-btns { display: flex; gap: 15px; margin-top: 30px; }
+        .modal-btns button { flex: 1; padding: 12px 0; border-radius: 14px; border: none; font-weight: 800; cursor: pointer; }
+        .modal-cancel { background: #f8f9fa; color: #666; }
+        .modal-confirm { background: #ff4d4f; color: #fff; }
+
+        @media (max-width: 500px) {
+            header { margin-top: 30px; }
+            h1 { font-size: 1.8rem; }
+            .wheel-wrapper { width: 94vw; height: 94vw; }
+            .color-label { font-size: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>우리 주변의 10색상환</h1>
+    <p class="instruction">주변에서 찾은 예쁜 색깔 사진을 고리 위에 올려보세요!</p>
+</header>
+
+<div class="wheel-wrapper" id="wheel-container">
+    <svg id="ring-svg" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"></svg>
+    
+    <div class="center-circle">
+        <input type="text" class="name-input" id="user-name" placeholder="이름 입력" maxlength="8">
+        <span class="center-hint">색상환 만들기</span>
+    </div>
+</div>
+
+<div class="controls">
+    <button class="btn-reset" id="reset-trigger">🗑 지우기</button>
+    <button class="btn-save" id="save-trigger">💾 PNG 이미지 저장</button>
+</div>
+
+<div class="modal-overlay" id="confirm-modal">
+    <div class="modal-box">
+        <p style="font-weight: 800; font-size: 1.2rem; color: #222;">모든 사진과 이름을 지우고<br>새로 시작할까요?</p>
+        <div class="modal-btns">
+            <button class="modal-cancel" id="cancel-btn">취소</button>
+            <button class="modal-confirm" id="confirm-btn">지우기</button>
+        </div>
+    </div>
+</div>
+
+<div class="zoom-tip" id="zoom-guide">마우스 휠로 크기 조절, 드래그로 위치 이동</div>
+<input type="file" id="file-input" accept="image/*">
+<canvas id="export-canvas" style="display:none;"></canvas>
+
+<script>
+// ─── 1. 상수 데이터 정의 (화면/저장 공통 사용) ───
+const COLORS = [
+    { name:'빨강', hex:'#EC1B23' }, { name:'주황', hex:'#F3801F' }, { name:'노랑', hex:'#FFEF00' },
+    { name:'연두', hex:'#8CC53F' }, { name:'초록', hex:'#00974A' }, { name:'청록', hex:'#007980' },
+    { name:'파랑', hex:'#006EB8' }, { name:'남색', hex:'#014491' }, { name:'보라', hex:'#542685' },
+    { name:'자주', hex:'#7B0045' }
+];
+
+const GEOM = {
+    ringInner: 26,      
+    ringOuter: 35,      
+    slotDist: 38,       
+    slotSize: 20,       
+    labelDist: 53,      
+    centerR: 12.5       
+};
+
+const slotData = COLORS.map(() => ({ imgSrc: null, x: 0, y: 0, scale: 1, isDragging: false, startX: 0, startY: 0 }));
+const slotEls = [];
+let activeIdx = null;
+
+const wheelBox = document.getElementById('wheel-container');
+const fileInput = document.getElementById('file-input');
+const nameInput = document.getElementById('user-name');
+
+// ─── 2. 화면 초기화 ───
+(function initUI() {
+    const svg = document.getElementById('ring-svg');
+    const cx = 50, cy = 50;
+
+    COLORS.forEach((color, i) => {
+        const startDeg = i * 36 - 18;
+        const endDeg = startDeg + 36;
+        const pt = (r, d) => [cx + r * Math.cos((d-90)*Math.PI/180), cy + r * Math.sin((d-90)*Math.PI/180)];
+        const [x1o, y1o] = pt(GEOM.ringOuter, startDeg);
+        const [x2o, y2o] = pt(GEOM.ringOuter, endDeg);
+        const [x1i, y1i] = pt(GEOM.ringInner, endDeg);
+        const [x2i, y2i] = pt(GEOM.ringInner, startDeg);
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M${x1o},${y1o} A${GEOM.ringOuter},${GEOM.ringOuter} 0 0,1 ${x2o},${y2o} L${x1i},${y1i} A${GEOM.ringInner},${GEOM.ringInner} 0 0,0 ${x2i},${y2i} Z`);
+        path.setAttribute('fill', color.hex);
+        svg.appendChild(path);
+
+        const rad = (i * 36 - 90) * Math.PI / 180;
+        const sx = 50 + GEOM.slotDist * Math.cos(rad);
+        const sy = 50 + GEOM.slotDist * Math.sin(rad);
+
+        const slot = document.createElement('div');
+        slot.className = 'slot-wrapper';
+        slot.style.width = slot.style.height = `${GEOM.slotSize}%`;
+        slot.style.left = `${sx - GEOM.slotSize/2}%`;
+        slot.style.top = `${sy - GEOM.slotSize/2}%`;
+        
+        const plus = document.createElement('div');
+        plus.className = 'slot-plus'; plus.textContent = '+';
+        slot.appendChild(plus);
+
+        // 클릭 이벤트 핸들러는 attachInteraction 내부에서 관리하여 드래그 중복 방지
+        attachInteraction(slot, i);
+        wheelBox.appendChild(slot);
+        slotEls.push(slot);
+
+        const lx = 50 + GEOM.labelDist * Math.cos(rad);
+        const ly = 50 + GEOM.labelDist * Math.sin(rad);
+        const label = document.createElement('div');
+        label.className = 'color-label';
+        label.textContent = color.name;
+        label.style.color = color.hex;
+        label.style.left = `${lx}%`; label.style.top = `${ly}%`;
+        wheelBox.appendChild(label);
+    });
+})();
+
+// ─── 3. 이미지 처리 및 드래그/줌 로직 ───
+function renderImage(idx) {
+    const slot = slotEls[idx];
+    const data = slotData[idx];
+    const plus = slot.querySelector('.slot-plus');
+    slot.querySelectorAll('img').forEach(img => img.remove());
+    
+    if(!data.imgSrc) { plus.style.display = 'flex'; return; }
+    plus.style.display = 'none';
+
+    const img = new Image();
+    img.onload = () => {
+        const ar = img.width / img.height;
+        if(ar > 1) { img.style.height = '100%'; img.style.width = 'auto'; }
+        else { img.style.width = '100%'; img.style.height = 'auto'; }
+        updateImgStyle(idx);
+    };
+    img.src = data.imgSrc;
+    slot.appendChild(img);
+}
+
+function updateImgStyle(idx) {
+    const img = slotEls[idx].querySelector('img');
+    if(!img) return;
+    const d = slotData[idx];
+    img.style.transform = `translate(calc(-50% + ${d.x}px), calc(-50% + ${d.y}px)) scale(${d.scale})`;
+}
+
+fileInput.onchange = (e) => {
+    const file = e.target.files[0];
+    if(!file || activeIdx === null) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+        slotData[activeIdx].imgSrc = ev.target.result;
+        slotData[activeIdx].x = 0; slotData[activeIdx].y = 0; slotData[activeIdx].scale = 1;
+        renderImage(activeIdx);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+};
+
+function attachInteraction(el, idx) {
+    let hasMoved = false; // 드래그 여부 확인 플래그
+    let startPoint = { x: 0, y: 0 };
+    const threshold = 5; // 드래그로 간주할 최소 픽셀 거리
+
+    el.onwheel = (e) => {
+        if(!slotData[idx].imgSrc) return;
+        e.preventDefault();
+        slotData[idx].scale = Math.max(0.05, Math.min(10, slotData[idx].scale + (e.deltaY < 0 ? 0.15 : -0.15)));
+        updateImgStyle(idx);
+        showTip();
+    };
+
+    const getXY = (e) => e.touches ? [e.touches[0].clientX, e.touches[0].clientY] : [e.clientX, e.clientY];
+    
+    const start = (e) => {
+        if(!slotData[idx].imgSrc) return;
+        slotData[idx].isDragging = true;
+        hasMoved = false; 
+        const [cx, cy] = getXY(e);
+        startPoint = { x: cx, y: cy };
+        slotData[idx].startX = cx - slotData[idx].x;
+        slotData[idx].startY = cy - slotData[idx].y;
+        el.style.zIndex = 100;
+    };
+
+    const move = (e) => {
+        if(!slotData[idx].isDragging) return;
+        const [cx, cy] = getXY(e);
+        
+        // 이동 거리 확인
+        const dist = Math.sqrt(Math.pow(cx - startPoint.x, 2) + Math.pow(cy - startPoint.y, 2));
+        if (dist > threshold) hasMoved = true;
+
+        slotData[idx].x = cx - slotData[idx].startX;
+        slotData[idx].y = cy - slotData[idx].startY;
+        updateImgStyle(idx);
+    };
+
+    const end = () => {
+        slotData[idx].isDragging = false;
+        el.style.zIndex = '';
+    };
+
+    // 드래그 종료 시 클릭 핸들러가 가로채지 않도록 관리
+    el.addEventListener('mousedown', start);
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', end);
+    el.addEventListener('touchstart', start);
+    window.addEventListener('touchmove', move);
+    window.addEventListener('touchend', end);
+
+    // 슬롯 클릭 시 로직
+    el.addEventListener('click', (e) => {
+        // 방금 드래그를 마친 상태라면 파일 창을 띄우지 않음
+        if (hasMoved) {
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+        }
+        // 드래그가 아니었다면 파일 선택 창 오픈
+        activeIdx = idx;
+        fileInput.click();
+    });
+}
+
+function showTip() {
+    const tip = document.getElementById('zoom-guide');
+    tip.style.display = 'block'; clearTimeout(window._t);
+    window._t = setTimeout(() => tip.style.display = 'none', 2000);
+}
+
+// ─── 4. 초기화 기능 (완벽 리셋) ───
+const modal = document.getElementById('confirm-modal');
+document.getElementById('reset-trigger').onclick = () => {
+    if(slotData.some(d => d.imgSrc) || nameInput.value) modal.classList.add('active');
+};
+document.getElementById('cancel-btn').onclick = () => modal.classList.remove('active');
+document.getElementById('confirm-btn').onclick = () => {
+    modal.classList.remove('active');
+    slotData.forEach((d, i) => { d.imgSrc = null; d.x = 0; d.y = 0; d.scale = 1; renderImage(i); });
+    nameInput.value = '';
+    fileInput.value = '';
+};
+
+// ─── 5. PNG 저장 기능 (화면과 1:1 완벽 동기화) ───
+document.getElementById('save-trigger').onclick = async () => {
+    const S = 2400; 
+    const canvas = document.getElementById('export-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = canvas.height = S;
+    
+    const cx = S/2, cy = S/2 + 150; 
+    const PX = (S * 0.7) / 100; 
+
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, S, S);
+    ctx.fillStyle = '#111'; ctx.font = 'bold 95px NanumSquareRound'; ctx.textAlign = 'center';
+    ctx.fillText('우리 주변의 10색상환', S/2, 230);
+
+    const ro = GEOM.ringOuter * PX, ri = GEOM.ringInner * PX;
+    COLORS.forEach((c, i) => {
+        const s = (i * 36 - 108) * Math.PI / 180, e = (i * 36 - 72) * Math.PI / 180;
+        ctx.beginPath(); ctx.arc(cx, cy, ro, s, e); ctx.arc(cx, cy, ri, e, s, true);
+        ctx.closePath(); ctx.fillStyle = c.hex; ctx.fill();
+    });
+
+    const cr = GEOM.centerR * PX;
+    ctx.beginPath(); ctx.arc(cx, cy, cr, 0, 2*Math.PI); ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = '#eee'; ctx.lineWidth = 8; ctx.setLineDash([25, 20]); ctx.stroke(); ctx.setLineDash([]);
+    const owner = nameInput.value.trim() || '학생';
+    ctx.fillStyle = '#333'; ctx.font = 'bold 85px NanumSquareRound'; ctx.fillText(owner, cx, cy - 10);
+    ctx.fillStyle = '#bbb'; ctx.font = '48px NanumSquareRound'; ctx.fillText('색상환 만들기', cx, cy + 95);
+
+    const slotRadius = GEOM.slotDist * PX;
+    const slotSize = GEOM.slotSize * PX;
+    const labelRadius = GEOM.labelDist * PX;
+
+    for(let i=0; i<10; i++) {
+        const angle = (i * 36 - 90) * Math.PI / 180;
+        const sx = cx + slotRadius * Math.cos(angle);
+        const sy = cy + slotRadius * Math.sin(angle);
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.beginPath(); ctx.arc(0, 0, slotSize/2, 0, 2*Math.PI); ctx.clip();
+
+        if(slotData[i].imgSrc) {
+            const img = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = slotData[i].imgSrc; });
+            const ratio = slotSize / slotEls[i].offsetWidth; 
+            const d = slotData[i];
+            const ar = img.width / img.height;
+            let dw, dh;
+            if(ar > 1) { dh = slotSize; dw = dh * ar; } else { dw = slotSize; dh = dw / ar; }
+            ctx.translate(d.x * ratio, d.y * ratio); ctx.scale(d.scale, d.scale);
+            ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
+        } else {
+            ctx.fillStyle = '#f0f0f0'; ctx.fill();
+            ctx.fillStyle = '#ccc'; ctx.font = `bold ${slotSize*0.4}px sans-serif`; ctx.textAlign='center'; ctx.fillText('+', 0, 15);
+        }
+        ctx.restore();
+
+        ctx.beginPath(); ctx.arc(sx, sy, slotSize/2, 0, 2*Math.PI);
+        ctx.lineWidth = 15; ctx.strokeStyle = '#fff'; ctx.stroke();
+
+        const lx = cx + labelRadius * Math.cos(angle);
+        const ly = cy + labelRadius * Math.sin(angle);
+        
+        ctx.font = 'bold 70px NanumSquareRound';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(255,255,255,0.8)'; ctx.shadowBlur = 10;
+        ctx.lineWidth = 20; ctx.strokeStyle = 'white';
+        ctx.strokeText(COLORS[i].name, lx, ly);
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = COLORS[i].hex;
+        ctx.fillText(COLORS[i].name, lx, ly);
+    }
+
+    const link = document.createElement('a');
+    link.download = `${owner}_나의색상환.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+};
+</script>
+</body>
+</html>
