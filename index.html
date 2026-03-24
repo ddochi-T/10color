@@ -7,11 +7,12 @@
     <!-- 나눔스퀘어라운드 글꼴 불러오기 -->
     <link href="https://hangeul.naver.com/font/nanum-square-round" rel="stylesheet">
     <style>
+        /* CSS 스타일링 시작 */
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
             font-family: 'NanumSquareRound', sans-serif;
-            background: #ffffff;
+            background: #ffffff; /* 배경색 흰색 */
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -39,14 +40,14 @@
             margin-top: 10px;
         }
 
-        /* ── 색상환 래퍼 ── */
+        /* ── 색상환 래퍼 (반응형 130% 크기 반영) ── */
         .wheel-wrapper {
             position: relative;
             width: min(90vw, 750px);
             height: min(90vw, 750px);
             margin: 20px auto;
             display: flex;
-            justify(content): center;
+            justify-content: center;
             align-items: center;
         }
 
@@ -94,7 +95,7 @@
             margin-top: 6px;
         }
 
-        /* 사진 슬롯 */
+        /* 사진 슬롯: 고리의 바깥쪽 라인에 걸치도록 위치 */
         .slot-wrapper {
             position: absolute;
             z-index: 50;
@@ -106,7 +107,7 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
             transition: transform 0.2s, box-shadow 0.2s;
             clip-path: circle(50%);
-            touch-action: none; /* 브라우저 기본 드래그 방지 */
+            touch-action: none;
         }
 
         .slot-wrapper:hover {
@@ -134,7 +135,7 @@
             user-select: none;
         }
 
-        /* 색상 이름 라벨: 세련된 글로우 효과 */
+        /* 색상 이름 라벨: 세련된 글로우 효과 적용 */
         .color-label {
             position: absolute;
             font-size: 1.25rem;
@@ -251,7 +252,7 @@
 <canvas id="export-canvas" style="display:none;"></canvas>
 
 <script>
-// ─── 1. 상수 데이터 정의 (화면/저장 공통 사용) ───
+/** JavaScript 시작 **/
 const COLORS = [
     { name:'빨강', hex:'#EC1B23' }, { name:'주황', hex:'#F3801F' }, { name:'노랑', hex:'#FFEF00' },
     { name:'연두', hex:'#8CC53F' }, { name:'초록', hex:'#00974A' }, { name:'청록', hex:'#007980' },
@@ -276,7 +277,7 @@ const wheelBox = document.getElementById('wheel-container');
 const fileInput = document.getElementById('file-input');
 const nameInput = document.getElementById('user-name');
 
-// ─── 2. 화면 초기화 ───
+// 화면 구성 초기화
 (function initUI() {
     const svg = document.getElementById('ring-svg');
     const cx = 50, cy = 50;
@@ -309,7 +310,6 @@ const nameInput = document.getElementById('user-name');
         plus.className = 'slot-plus'; plus.textContent = '+';
         slot.appendChild(plus);
 
-        // 클릭 이벤트 핸들러는 attachInteraction 내부에서 관리하여 드래그 중복 방지
         attachInteraction(slot, i);
         wheelBox.appendChild(slot);
         slotEls.push(slot);
@@ -325,7 +325,6 @@ const nameInput = document.getElementById('user-name');
     });
 })();
 
-// ─── 3. 이미지 처리 및 드래그/줌 로직 ───
 function renderImage(idx) {
     const slot = slotEls[idx];
     const data = slotData[idx];
@@ -367,9 +366,9 @@ fileInput.onchange = (e) => {
 };
 
 function attachInteraction(el, idx) {
-    let hasMoved = false; // 드래그 여부 확인 플래그
+    let hasMoved = false; 
     let startPoint = { x: 0, y: 0 };
-    const threshold = 5; // 드래그로 간주할 최소 픽셀 거리
+    const threshold = 5; 
 
     el.onwheel = (e) => {
         if(!slotData[idx].imgSrc) return;
@@ -395,22 +394,15 @@ function attachInteraction(el, idx) {
     const move = (e) => {
         if(!slotData[idx].isDragging) return;
         const [cx, cy] = getXY(e);
-        
-        // 이동 거리 확인
         const dist = Math.sqrt(Math.pow(cx - startPoint.x, 2) + Math.pow(cy - startPoint.y, 2));
         if (dist > threshold) hasMoved = true;
-
         slotData[idx].x = cx - slotData[idx].startX;
         slotData[idx].y = cy - slotData[idx].startY;
         updateImgStyle(idx);
     };
 
-    const end = () => {
-        slotData[idx].isDragging = false;
-        el.style.zIndex = '';
-    };
+    const end = () => { slotData[idx].isDragging = false; el.style.zIndex = ''; };
 
-    // 드래그 종료 시 클릭 핸들러가 가로채지 않도록 관리
     el.addEventListener('mousedown', start);
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', end);
@@ -418,15 +410,8 @@ function attachInteraction(el, idx) {
     window.addEventListener('touchmove', move);
     window.addEventListener('touchend', end);
 
-    // 슬롯 클릭 시 로직
     el.addEventListener('click', (e) => {
-        // 방금 드래그를 마친 상태라면 파일 창을 띄우지 않음
-        if (hasMoved) {
-            e.preventDefault();
-            e.stopPropagation();
-            return;
-        }
-        // 드래그가 아니었다면 파일 선택 창 오픈
+        if (hasMoved) { e.preventDefault(); e.stopPropagation(); return; }
         activeIdx = idx;
         fileInput.click();
     });
@@ -438,7 +423,7 @@ function showTip() {
     window._t = setTimeout(() => tip.style.display = 'none', 2000);
 }
 
-// ─── 4. 초기화 기능 (완벽 리셋) ───
+// 초기화 기능
 const modal = document.getElementById('confirm-modal');
 document.getElementById('reset-trigger').onclick = () => {
     if(slotData.some(d => d.imgSrc) || nameInput.value) modal.classList.add('active');
@@ -451,13 +436,12 @@ document.getElementById('confirm-btn').onclick = () => {
     fileInput.value = '';
 };
 
-// ─── 5. PNG 저장 기능 (화면과 1:1 완벽 동기화) ───
+// 저장 기능 (화면 130% 반영 및 1:1 매칭)
 document.getElementById('save-trigger').onclick = async () => {
     const S = 2400; 
     const canvas = document.getElementById('export-canvas');
     const ctx = canvas.getContext('2d');
     canvas.width = canvas.height = S;
-    
     const cx = S/2, cy = S/2 + 150; 
     const PX = (S * 0.7) / 100; 
 
@@ -479,48 +463,40 @@ document.getElementById('save-trigger').onclick = async () => {
     ctx.fillStyle = '#333'; ctx.font = 'bold 85px NanumSquareRound'; ctx.fillText(owner, cx, cy - 10);
     ctx.fillStyle = '#bbb'; ctx.font = '48px NanumSquareRound'; ctx.fillText('색상환 만들기', cx, cy + 95);
 
-    const slotRadius = GEOM.slotDist * PX;
-    const slotSize = GEOM.slotSize * PX;
-    const labelRadius = GEOM.labelDist * PX;
-
     for(let i=0; i<10; i++) {
-        const angle = (i * 36 - 90) * Math.PI / 180;
-        const sx = cx + slotRadius * Math.cos(angle);
-        const sy = cy + slotRadius * Math.sin(angle);
+        const rad = (i * 36 - 90) * Math.PI / 180;
+        const sx = cx + GEOM.slotDist * PX * Math.cos(rad);
+        const sy = cy + GEOM.slotDist * PX * Math.sin(rad);
+        const sz = GEOM.slotSize * PX;
 
         ctx.save();
         ctx.translate(sx, sy);
-        ctx.beginPath(); ctx.arc(0, 0, slotSize/2, 0, 2*Math.PI); ctx.clip();
+        ctx.beginPath(); ctx.arc(0, 0, sz/2, 0, 2*Math.PI); ctx.clip();
 
         if(slotData[i].imgSrc) {
             const img = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.src = slotData[i].imgSrc; });
-            const ratio = slotSize / slotEls[i].offsetWidth; 
+            const ratio = sz / slotEls[i].offsetWidth; 
             const d = slotData[i];
             const ar = img.width / img.height;
             let dw, dh;
-            if(ar > 1) { dh = slotSize; dw = dh * ar; } else { dw = slotSize; dh = dw / ar; }
+            if(ar > 1) { dh = sz; dw = dh * ar; } else { dw = sz; dh = dw / ar; }
             ctx.translate(d.x * ratio, d.y * ratio); ctx.scale(d.scale, d.scale);
             ctx.drawImage(img, -dw/2, -dh/2, dw, dh);
         } else {
             ctx.fillStyle = '#f0f0f0'; ctx.fill();
-            ctx.fillStyle = '#ccc'; ctx.font = `bold ${slotSize*0.4}px sans-serif`; ctx.textAlign='center'; ctx.fillText('+', 0, 15);
+            ctx.fillStyle = '#ccc'; ctx.font = `bold ${sz*0.4}px sans-serif`; ctx.textAlign='center'; ctx.fillText('+', 0, 15);
         }
         ctx.restore();
 
-        ctx.beginPath(); ctx.arc(sx, sy, slotSize/2, 0, 2*Math.PI);
+        ctx.beginPath(); ctx.arc(sx, sy, sz/2, 0, 2*Math.PI);
         ctx.lineWidth = 15; ctx.strokeStyle = '#fff'; ctx.stroke();
 
-        const lx = cx + labelRadius * Math.cos(angle);
-        const ly = cy + labelRadius * Math.sin(angle);
-        
-        ctx.font = 'bold 70px NanumSquareRound';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const lx = cx + GEOM.labelDist * PX * Math.cos(rad);
+        const ly = cy + GEOM.labelDist * PX * Math.sin(rad);
+        ctx.font = 'bold 70px NanumSquareRound'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.shadowColor = 'rgba(255,255,255,0.8)'; ctx.shadowBlur = 10;
-        ctx.lineWidth = 20; ctx.strokeStyle = 'white';
-        ctx.strokeText(COLORS[i].name, lx, ly);
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = COLORS[i].hex;
-        ctx.fillText(COLORS[i].name, lx, ly);
+        ctx.lineWidth = 20; ctx.strokeStyle = 'white'; ctx.strokeText(COLORS[i].name, lx, ly);
+        ctx.shadowBlur = 0; ctx.fillStyle = COLORS[i].hex; ctx.fillText(COLORS[i].name, lx, ly);
     }
 
     const link = document.createElement('a');
